@@ -889,8 +889,8 @@ We can make a single straw by recursively add smaller straws onto a base straw:
            
 }
 
-@subsubsection{Simple Plants}
-For our first plant we are going to do something simple: we start with a single vertical line and
+@subsubsection{Simple Tree}
+For our first tree we are going to do something simple: we start with a single vertical line and
 on top of it we put two smaller versions of the line at a split-angle with each other.
 
 @codeblock{
@@ -906,7 +906,8 @@ on top of it we put two smaller versions of the line at a split-angle with each 
 )
 }
 
-Next we turn the scaled trunks into full trees on their own by using recursion:
+Next we turn the scaled trunks into full trees on their own by
+recursively placing smaller trees next to each other:
 @codeblock{
 (define (make-simple-tree iterations)
   (if (= 0 iterations)
@@ -930,7 +931,7 @@ finding the right parameters is part of the process.
 
 To have green leaves, we can use:
 @codeblock{
-(define leaf (circle 15 "solid" "green"))
+(define leaf (circle 15 "solid" "darkgreen"))
 
 (define (make-simple-tree iterations)
   (if (= 0 iterations)
@@ -945,6 +946,138 @@ To have green leaves, we can use:
    )
 )
 }
+
+@subsubsection{Organic-looking Plants}
+To make organic looking plants we are going to need two new features:
+A way to combine images in such a way that elements can overlap, and
+a way allow images to have some level of randomness.
+
+We are going to use @code{(overlay/align "middle" "top" ...)}, as in the clockface,
+to allow images to overlap and yet be placed at specific place. Because of the way @code{rotate} works
+(rotating around the center of an image), we are going to use a circular image to contain
+a branch:
+
+@codeblock{
+(define size-multiplier 4)
+(define helper-color (make-color 128 128 128 128)) ; semi-transparent gray
+
+(define (branch size)
+  (overlay/align "center" "top"
+                 (circle (* size size-multiplier) "outline" helper-color)
+                 (above
+                  (rectangle 1 (* size size-multiplier 1/2) "outline" helper-color)
+                  (rectangle (* size 1/12) (* size size-multiplier 1/2) "solid" "brown")
+                 )
+  )
+)
+}
+
+Branches and leafs are will be scaled to each level of the recursion:
+
+@codeblock{
+(define (leaf size)
+  (ellipse (* size size-multiplier) (* size size-multiplier 2) "solid" "darkgreen")
+)
+}
+
+An example of composing these is:
+@codeblock{
+(overlay/align "center" "top" (leaf 10) (branch 40))
+}
+
+Let us create a recursive function as above using this composition:
+@codeblock{
+(define (plant1 iterations)
+  (if (= iterations 1)
+      (leaf (* iterations 5))
+      (rotate 30
+              (overlay/align "center" "top"
+                             (branch (* iterations 10))
+                             (plant1 (- iterations 1))
+              )
+      )
+  )
+)
+}
+
+👉 Try it out with @code{(plant1 2)}, @code{(plant1 3)} and @code{(plant1 6)}
+so you can see how the composition works out within the circles.
+
+We do not need to see the circles in our final output so let us make them fully transparent
+by changing their alpha:
+@codeblock{
+(define helper-color (make-color 128 128 128 0)) ; invisible gray
+}
+
+Now we are going to vary the rotations so make the plant look more "natural":
+
+@codeblock{
+(define (plant2 iterations)
+  (if (= iterations 1)
+      (leaf (* iterations 5))
+      (rotate (- (random 60) 30) ; -30 to 30 degrees
+              (overlay/align "center" "top"
+                             (branch (* iterations 10))
+                             (plant2 (- iterations 1))
+              )
+      )
+  )
+)
+}
+
+👉 Repeat @code{(plant2 6)} to see if the output resembles natural plants.
+
+So far we have only had single braches, but we can more:
+
+@codeblock{
+(define (plant3 n)
+  (if (<= n 1)
+      (leaf (* n 5))
+      (overlay
+       (rotate 40
+              (overlay/align "center" "top"
+                             (branch (* n 10))
+                             (plant3 (- n 1))
+              )
+       )
+       (rotate -40
+              (overlay/align "center" "top"
+                             (branch (* n 10))
+                             (plant3 (- n 1))
+              )
+       )
+      )
+  )
+)
+}
+
+👉 Run @code{(plant3 2)} and @code{(plant3 3)}.
+
+Let us make that more random:
+@codeblock{
+(define (plant4 n)
+  (if (= n 1)
+      (leaf (* n 5))
+      (overlay
+       (rotate (random 60)
+              (overlay/align "center" "top"
+                             (branch (* n 10))
+                             (plant4 (- n 1))
+              )
+       )
+       (rotate (- (random 60))
+              (overlay/align "center" "top"
+                             (branch (* n 10))
+                             (plant4 (- n 1))
+              )
+       )
+      )
+  )
+)
+}
+
+👉 Run @code{plant4} with arguments from 2 to 7.
+Does the plant start looking "natural"? What if you change some of the parameters?
 
 @section{Advanced Problem-Solving}
 
